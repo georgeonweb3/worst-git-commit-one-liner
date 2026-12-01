@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
-  "fix flaky checkout test: deleted it, CI is green for the first time since March, do not investigate";
+  "docs: update README (also rotated the prod database password, the new one is in this commit history)";
 
 const MAX_CHARS = 140;
 

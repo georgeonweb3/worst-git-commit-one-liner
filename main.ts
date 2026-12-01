@@ -1,45 +1,63 @@
-// The Worst Git Commit Message One-Liner — make.fun entry program (program/v1, node22).
-// Writes the worst plausible one-line git commit message to /output/entry.txt.
-// The gate: UTF-8 text of 1 to 140 characters, not only white space.
+// Worst-commit entry: emits one dreadful commit subject for the judge heat.
+// Runtime is Node 22 with standard library imports only, nothing fetched.
+// The sealed gate accepts UTF-8 text from 1 through 140 characters and
+// rejects blank-only files, so this program refuses to write anything
+// outside that window and proves the bytes on disk afterwards.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
+// The tournament winner: a harmless docs subject hiding a rotated
+// production password whose new value sits inside the same history.
+const ENTRY_TEXT =
   "docs: update README (also rotated the prod database password, the new one is in this commit history)";
 
-const MAX_CHARS = 140;
+const CHARACTER_LIMIT = 140;
 
-function gateCheck(text: string): void {
-  const chars = [...text].length;
-  if (chars < 1 || chars > MAX_CHARS) {
-    throw new Error(`gate: entry is ${chars} characters, must be 1..${MAX_CHARS}`);
+// Count Unicode code points rather than UTF-16 units so the local
+// check mirrors how the gate measures a line of text.
+function countCodePoints(value: string): number {
+  return Array.from(value).length;
+}
+
+// Refuse early when the candidate breaks any gate rule; throwing here
+// keeps a bad artifact from ever reaching the output directory.
+function assertInsideGate(candidate: string): void {
+  const size = countCodePoints(candidate);
+  if (size === 0) {
+    throw new Error("refusing to write an empty entry");
   }
-  if (text.trim().length === 0) {
-    throw new Error("gate: entry is only white space");
+  if (size > CHARACTER_LIMIT) {
+    throw new Error(`entry runs to ${size} characters, past the ${CHARACTER_LIMIT} cap`);
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("gate: entry must be a single line");
+  if (candidate.trim() === "") {
+    throw new Error("entry carries no visible characters");
+  }
+  if (/[\r\n]/.test(candidate)) {
+    throw new Error("entry must stay on one physical line");
   }
 }
 
-function outputDir(): string {
-  return process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// The grader mounts its output folder at /output; local rehearsals
+// point MAKEFUN_OUTPUT_DIR somewhere disposable instead.
+function resolveOutputFolder(): string {
+  const override = process.env.MAKEFUN_OUTPUT_DIR;
+  return override && override.length > 0 ? override : "/output";
 }
 
-function main(): void {
-  gateCheck(LINE);
-  const dir = outputDir();
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "entry.txt");
-  writeFileSync(file, LINE, "utf8");
-  // Read back what the judge will read: the file must hold the line exactly,
-  // byte for byte, with no trailing newline added by the write.
-  const written = readFileSync(file, "utf8");
-  if (written !== LINE) {
-    throw new Error("verify: entry.txt does not hold the line exactly");
+function run(): void {
+  assertInsideGate(ENTRY_TEXT);
+  const folder = resolveOutputFolder();
+  mkdirSync(folder, { recursive: true });
+  const destination = join(folder, "entry.txt");
+  writeFileSync(destination, ENTRY_TEXT, "utf8");
+  // Read the artifact back and compare it character for character;
+  // a silent truncation or stray newline must fail loudly here.
+  const onDisk = readFileSync(destination, "utf8");
+  if (onDisk !== ENTRY_TEXT) {
+    throw new Error("written entry drifted from the intended line");
   }
-  gateCheck(written);
+  assertInsideGate(onDisk);
 }
 
-main();
+run();
